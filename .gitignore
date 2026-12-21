@@ -1,0 +1,24 @@
+# Secretos: NUNCA entran al repo. Ver README, sección "El patrón .secrets/".
+.secrets/
+.env
+.env.*
+!.env.example
+.mcp.json
+
+# Build
+node_modules/
+.next/
+.next-*/
+out/
+dist/
+
+# Sistema
+.DS_Store
+*.log
+.playwright-mcp/
+
+# Informes de la batería común (traen charlas: de un cliente, con datos reales)
+informes/
+
+# Las charlas reales del negocio (materia prima del agente y de su batería): nunca se suben
+charlas/

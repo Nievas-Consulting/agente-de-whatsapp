@@ -1,0 +1,42 @@
+{
+  "name": "Agente · entrada del canal (ManyChat -> app)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "REEMPLAZAR-path-unico",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "id": "REEMPLAZAR-uuid-v4-1",
+      "name": "ManyChat",
+      "webhookId": "REEMPLAZAR-uuid-v4-2",
+      "credentials": { "httpHeaderAuth": { "id": "REEMPLAZAR-id-credencial", "name": "Clave del webhook" } }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "REEMPLAZAR-URL-DE-LA-APP/api/agente/entrada/REEMPLAZAR-AGENTE_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_evento: $json.body.id_evento || null, contacto_ref: $json.body.phone || $json.body.contacto_ref, subscriber_id: $json.body.subscriber_id, canal: $json.body.canal || 'whatsapp', texto: $json.body.texto || '', adjuntos: $json.body.adjuntos || [] }) }}",
+        "options": { "timeout": 300000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "id": "REEMPLAZAR-uuid-v4-3",
+      "name": "Agente (la app responde y manda por el freno)",
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "ManyChat": { "main": [[{ "node": "Agente (la app responde y manda por el freno)", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

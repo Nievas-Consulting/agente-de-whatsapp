@@ -1,0 +1,21 @@
+{
+  "parameters": {
+    "httpMethod": "POST",
+    "path": "REEMPLAZAR-path-unico-del-cliente",
+    "authentication": "headerAuth",
+    "responseMode": "lastNode",
+    "options": {}
+  },
+  "type": "n8n-nodes-base.webhook",
+  "typeVersion": 2.1,
+  "position": [0, 0],
+  "id": "REEMPLAZAR-uuid-v4-del-nodo",
+  "name": "Webhook",
+  "webhookId": "REEMPLAZAR-uuid-v4-del-webhook",
+  "credentials": {
+    "httpHeaderAuth": {
+      "id": "REEMPLAZAR-id-credencial",
+      "name": "Webhook token <cliente>"
+    }
+  }
+}

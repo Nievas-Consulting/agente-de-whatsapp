@@ -1,0 +1,38 @@
+{
+  "name": "agente-de-whatsapp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npx tsx tests/telefono.mts && npx tsx tests/fechas.mts && npx tsx tests/estandar-verificacion.mts && npx tsx tests/estandar-motor.mts && npx tsx tests/estandar-confirmacion.mts && npx tsx tests/estandar-entrada.mts && npx tsx tests/estandar-envios.mts && npx tsx tests/estandar-ejemplo.mts && npx tsx tests/estandar-sala.mts && npx tsx tests/estandar-regresiones.mts && npx tsx tests/estandar-salida.mts && npx tsx tests/estandar-saludo.mts && npx tsx tests/estandar-derivacion.mts && npx tsx tests/estandar-regresiones-1103.mts && npx tsx tests/invariantes.mts && npx tsx tests/freno-envios.mts && npx tsx tests/freno-conectado.mts && npx tsx tests/control-token.mts && npm run test:bateria-comun",
+    "test:telefono": "npx tsx tests/telefono.mts",
+    "test:fechas": "npx tsx tests/fechas.mts",
+    "test:estandar-verificacion": "npx tsx tests/estandar-verificacion.mts",
+    "test:estandar-motor": "npx tsx tests/estandar-motor.mts",
+    "test:estandar-confirmacion": "npx tsx tests/estandar-confirmacion.mts",
+    "test:estandar-entrada": "npx tsx tests/estandar-entrada.mts",
+    "test:estandar-envios": "npx tsx tests/estandar-envios.mts",
+    "test:estandar-ejemplo": "npx tsx tests/estandar-ejemplo.mts",
+    "test:freno-envios": "npx tsx tests/freno-envios.mts",
+    "test:freno-conectado": "npx tsx tests/freno-conectado.mts",
+    "test:control-token": "npx tsx tests/control-token.mts",
+    "test:invariantes": "npx tsx tests/invariantes.mts",
+    "test:estandar": "npx tsx tests/estandar-verificacion.mts && npx tsx tests/estandar-motor.mts && npx tsx tests/estandar-confirmacion.mts && npx tsx tests/estandar-entrada.mts && npx tsx tests/estandar-envios.mts && npx tsx tests/estandar-ejemplo.mts && npx tsx tests/estandar-sala.mts && npx tsx tests/estandar-regresiones.mts && npx tsx tests/estandar-salida.mts && npx tsx tests/estandar-saludo.mts && npx tsx tests/estandar-derivacion.mts && npx tsx tests/estandar-regresiones-1103.mts && npx tsx tests/invariantes.mts",
+    "test:estandar-sala": "npx tsx tests/estandar-sala.mts",
+    "test:estandar-regresiones": "npx tsx tests/estandar-regresiones.mts",
+    "test:estandar-salida": "npx tsx tests/estandar-salida.mts",
+    "test:estandar-saludo": "npx tsx tests/estandar-saludo.mts",
+    "test:estandar-derivacion": "npx tsx tests/estandar-derivacion.mts",
+    "test:estandar-regresiones-1103": "npx tsx tests/estandar-regresiones-1103.mts",
+    "bateria-comun": "npx tsx tests/bateria-comun/correr.mts",
+    "test:bateria-comun": "npx tsx tests/bateria-comun/correr.mts --cliente tests/bateria-comun/clientes/tienda-ejemplo.mts --verificar-simulado"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

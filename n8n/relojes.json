@@ -1,0 +1,47 @@
+{
+  "name": "Agente · relojes (barrido y seguimientos, cada minuto)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "* * * * *" }] } },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "id": "REEMPLAZAR-uuid-v4-1",
+      "name": "Cada minuto"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "REEMPLAZAR-URL-DE-LA-APP/api/agente/barrido/REEMPLAZAR-AGENTE_TOKEN",
+        "options": { "timeout": 300000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, -100],
+      "id": "REEMPLAZAR-uuid-v4-2",
+      "name": "Barrido",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "REEMPLAZAR-URL-DE-LA-APP/api/agente/envios/REEMPLAZAR-AGENTE_TOKEN",
+        "options": { "timeout": 300000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 100],
+      "id": "REEMPLAZAR-uuid-v4-3",
+      "name": "Seguimientos",
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Cada minuto": { "main": [[
+      { "node": "Barrido", "type": "main", "index": 0 },
+      { "node": "Seguimientos", "type": "main", "index": 0 }
+    ]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
