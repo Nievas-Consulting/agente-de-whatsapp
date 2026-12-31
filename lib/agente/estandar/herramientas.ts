@@ -85,6 +85,12 @@ export const INTERNAS = {
   responder: "responder",
 } as const;
 
+/**
+ * Qué hizo la persona con el resumen (`confirmar_operacion.la_persona`): lo entiende y lo declara el MODELO.
+ * Sin `solo_pregunta`, ante una pregunta («¿no trae 16 unidades?») elegía lo más parecido, que era confirmar.
+ */
+export const RESPUESTAS_AL_RESUMEN = ["confirma", "solo_pregunta"] as const;
+
 export function herramientasInternas(datos: Record<string, string>, conDerivacion: boolean): HerramientaParaElModelo[] {
   // OpenAI rechaza un enum vacío: un agente sin datos que juntar no lleva la restricción.
   const claves = Object.keys(datos);
@@ -117,8 +123,16 @@ export function herramientasInternas(datos: Record<string, string>, conDerivacio
           "Solo después de haberle repetido el resumen en un mensaje anterior.",
         parameters: {
           type: "object",
-          properties: { operacion_id: { type: "integer" } },
-          required: ["operacion_id"],
+          properties: {
+            operacion_id: { type: "integer" },
+            la_persona: {
+              type: "string", enum: [...RESPUESTAS_AL_RESUMEN],
+              description:
+                "'confirma': dijo que sí o lo da por hecho, aunque además pregunte algo (\"sí, ¿cuándo llega?\"). " +
+                "'solo_pregunta': preguntó algo sin decir que sí; no se ejecuta y sigue esperando.",
+            },
+          },
+          required: ["operacion_id", "la_persona"],
           additionalProperties: false,
         },
       },

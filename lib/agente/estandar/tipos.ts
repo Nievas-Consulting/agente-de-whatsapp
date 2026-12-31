@@ -123,7 +123,7 @@ export type Herramienta = {
   /**
    * Tramos que mueven plata, agenda o pedidos: el primer llamado deja la operación
    * PENDIENTE y devuelve el resumen; recién se ejecuta cuando la persona confirma en un turno
-   * posterior (`confirmar_operacion`).
+   * posterior (`confirmar_operacion`). Si solo pregunta algo, sigue PENDIENTE (`la_persona: "solo_pregunta"`).
    */
   requiereConfirmacion?: boolean;
   /**

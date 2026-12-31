@@ -1,7 +1,7 @@
 import * as E from "./estado";
 import { costoDelUso, type MensajeModelo, type Modelo, type Uso } from "./modelo";
 import {
-  INTERNAS, canonico, claveDeIdempotencia, herramientasInternas, paraElModelo, validarArgumentos,
+  INTERNAS, RESPUESTAS_AL_RESUMEN, canonico, claveDeIdempotencia, herramientasInternas, paraElModelo, validarArgumentos,
 } from "./herramientas";
 import { insertarTextos, pegarResumenes, verificarRespuesta, type Verificacion } from "./verificacion";
 import { cortarTextoRoto } from "./texto-roto";
@@ -293,6 +293,28 @@ export async function atenderTurno(
       if (op.estado !== "pendiente") {
         return rechazo(`la operación está "${op.estado}"`, "si la persona la sigue queriendo, volvé a llamar a la herramienta con los datos");
       }
+      // ⭐ Una pregunta no es un sí: lo declara el modelo; el código no ejecuta ni cancela. Va antes
+      // de mirar si vio el resumen, para que la pregunta se conteste igual. Sin `la_persona` (una llamada de antes) sigue
+      // como siempre; con un valor que no existe, no se ejecuta.
+      // ⭐ Si además corrigió un dato («mandalo a Calle B, ¿cuánto tarda?»), ese resumen ya no vale: no se le repite el viejo.
+      const cambioElResumen = async (cambiaron: string[], ademas = "") => {
+        await E.descartarOperacion(q, op.id, "reemplazada", "cambió " + cambiaron.join(", ") + " desde el resumen");
+        return rechazo(
+          `cambió ${cambiaron.join(", ")} desde el resumen que vio la persona`,
+          "volvé a llamar a la herramienta para armar el resumen nuevo y pedile que lo confirme" + ademas,
+          { cambiaron },
+        );
+      };
+      if (args.la_persona === "solo_pregunta") {
+        const suya = porNombre.get(op.herramienta);
+        const corrigio = suya ? hechosQueCambiaron(suya, op, await ctx()) : [];
+        if (corrigio.length) return cambioElResumen(corrigio, "; contestá también lo que preguntó");
+        return rechazo("solo preguntó: no confirmó, y la operación sigue pendiente",
+          "contestá lo que preguntó y, en el mismo mensaje, repetile el resumen con {{resumen}}, preguntale si lo confirma y declarala en pide_confirmacion");
+      }
+      if (args.la_persona != null && !RESPUESTAS_AL_RESUMEN.includes(args.la_persona)) {
+        return rechazo(`"${args.la_persona}" no es un valor de la_persona`, "volvé a llamar con uno de: " + RESPUESTAS_AL_RESUMEN.join(", "));
+      }
       // ⭐ La confirmación tiene que venir DESPUÉS de que un mensaje que salió le mostró el resumen:
       // en el mismo turno la persona todavía no lo vio, y si ese turno cayó al respaldo, nunca lo
       // vio. Lo que se confirma lo entiende el modelo; que el resumen haya llegado es un HECHO, y
@@ -306,14 +328,7 @@ export async function atenderTurno(
       // ⭐ Lo que se ejecuta tiene que ser lo que se confirmó: si un hecho que entró al resumen
       // cambió (la persona dijo "sí, pero mandalo a otra dirección"), ese resumen ya no vale.
       const cambiaron = hechosQueCambiaron(h, op, c);
-      if (cambiaron.length) {
-        await E.descartarOperacion(q, op.id, "reemplazada", "cambió " + cambiaron.join(", ") + " desde el resumen");
-        return rechazo(
-          `cambió ${cambiaron.join(", ")} desde el resumen que vio la persona`,
-          "volvé a llamar a la herramienta para armar el resumen nuevo y pedile que lo confirme",
-          { cambiaron },
-        );
-      }
+      if (cambiaron.length) return cambioElResumen(cambiaron);
       // Se vuelven a mirar al confirmar: entre el resumen y el "sí" pudo cambiar el stock o la agenda.
       const faltan = await requisitosQueFaltan(h, op.datos, c);
       if (faltan.length) return rechazo("ya no se cumplen los requisitos", "contale qué cambió: " + faltan.join(", "), { faltan });

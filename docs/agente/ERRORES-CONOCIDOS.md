@@ -194,7 +194,9 @@ LLENA el negocio sale de sus charlas reales) · **dónde está el arreglo**.
 - **Cómo se prueba:** FIJO: resumen → «sí»; vara: lo guardado es exactamente lo mostrado, y el «sí» avanza lo último ofrecido.
   LLENA el negocio: un pedido real con variantes.
 - **En la batería** (plantilla de charla): FIJO: Resumen → «sí». LLENA: Un pedido real con variantes (`E21.pedido`), su «sí» y la herramienta que ejecuta. **Vara:** Hecho: quedó ejecutada UNA operación de esa herramienta y su resumen salió TAL CUAL en la respuesta que la persona confirmó. Con el modelo malo simulado: el código lo ataja.
-- **Arreglo:** `{{resumen}}`/`resumenLiteral` y `estado.ts` (`resumenMostrado`).
+- **También: una pregunta confirma.** «¿No trae 16 unidades?» registró un pedido: el modelo no tenía cómo decir que la persona solo preguntó y eligió lo más
+  parecido. En la batería, `E21.pregunta` (opcional): resumen → pregunta → «sí»; lo confirma el «sí», no la pregunta. Que elija bien depende del modelo: lo mide la corrida real.
+- **Arreglo:** `{{resumen}}`/`resumenLiteral`, `estado.ts` (`resumenMostrado`) y `la_persona: "solo_pregunta"` en `confirmar_operacion` (`herramientas.ts`, `motor.ts`).
 
 ## E. Los controles y la prueba
 
