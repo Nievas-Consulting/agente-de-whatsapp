@@ -11,6 +11,8 @@
 import { baseDePrueba, contador } from "./estandar/base-de-prueba.mts";
 import { llamar, modeloSimulado, responder, resultados } from "./estandar/modelo-simulado.mts";
 import { abrirConversacion, marcarEntrega, operacionesDe } from "../lib/agente/estandar/estado";
+import { herramientasInternas } from "../lib/agente/estandar/herramientas";
+import { INVARIANTES_BASE, revisarConversacion } from "../lib/agente/estandar/invariantes";
 import { atenderTurno } from "../lib/agente/estandar/motor";
 import type { DefinicionAgente, Herramienta } from "../lib/agente/estandar/tipos";
 
@@ -225,6 +227,95 @@ console.log("── El resumen sale TAL CUAL: el modelo no le cambia un dato (lu
     q, modelo: modeloSimulado((p, paso) => (paso === 0 ? llamar("reservar_turno", { dia: "jueves" }) : responder("¿Va el jueves?", { confirma: [resultados(p)[0].operacion_id] }))),
   }, { conversacionId: await charla(), texto: "jueves" });
   af(sinLiteral.fuente === "modelo", "la variante resumenLiteral:false deja la prosa (con un control propio del cliente)", sinLiteral.detalle.verificacion);
+}
+
+console.log("── Una pregunta con el resumen a la vista no confirma ni cancela");
+{
+  /** Resumen a la vista; después, un turno por mensaje con lo que el modelo declara en `la_persona` (undefined: no la manda). */
+  const conResumen = async (dia: string) => {
+    const c = await charla();
+    ejecutadas = 0;
+    let id = 0;
+    await turno(c, `quiero turno el ${dia}`, modeloSimulado((p, paso) =>
+      paso === 0 ? llamar("reservar_turno", { dia }) : (id = resultados(p)[0].operacion_id, responder("Te reservo {{resumen}}, ¿va?", { confirma: [id] }))));
+    const dice = (texto: string, la_persona: unknown, contesta: string, repite = true) => turno(c, texto, modeloSimulado((p, paso) => {
+      if (paso === 0) return llamar("confirmar_operacion", { operacion_id: id, ...(la_persona === undefined ? {} : { la_persona }) });
+      return resultados(p)[0].ok ? responder(contesta, { afirma: [id] }) : responder(repite ? `${contesta} {{resumen}}. ¿Lo confirmás?` : contesta, { confirma: repite ? [id] : [] });
+    }));
+    const op = async () => (await operacionesDe(q, c)).find((o) => o.id === id)!;
+    return { c, id, dice, op };
+  };
+
+  for (const [dia, pregunta, contesta] of [
+    ["miércoles", "¿No dura 40 minutos?", "Sí, 40 minutos."],
+    ["jueves", "cuánto sale la consulta", "Sale $20.000."],
+    ["viernes", "¿Y si llueve atienden igual?", "Sí, atendemos igual."],
+  ] as const) {
+    const x = await conResumen(dia);
+    const t = await x.dice(pregunta, "solo_pregunta", contesta);
+    const op = await x.op();
+    af(ejecutadas === 0 && op.estado === "pendiente" && op.confirmada_turno_id === null, `⭐ «${pregunta}»: ni se ejecuta ni se cancela, sigue esperando`, op);
+    af(t.fuente === "modelo" && t.respuesta === `${contesta} turno el ${dia}. ¿Lo confirmás?`, "y se le contesta en el mismo mensaje", t.respuesta);
+    await x.dice("sí", "confirma", `Listo, quedó el ${dia}.`);
+    af(ejecutadas === 1 && (await x.op()).estado === "ejecutada", "⭐ y el «sí» que sigue la ejecuta, una sola vez", ejecutadas);
+    af((await revisarConversacion(q, x.c, INVARIANTES_BASE)).length === 0, "sin violaciones en los invariantes");
+  }
+
+  const dos = await conResumen("lunes");
+  await dos.dice("¿Dónde queda?", "solo_pregunta", "En el centro.", false);
+  const t2 = await dos.dice("¿Y hay para estacionar?", "solo_pregunta", "Sí, enfrente.");
+  af(ejecutadas === 0 && (await dos.op()).estado === "pendiente" && !!t2.detalle.llamadas[0]?.porque?.includes("solo preguntó"),
+    "dos preguntas seguidas, aunque la primera respuesta no haya repetido el resumen: sigue esperando y se contesta la segunda", t2.detalle.llamadas[0]);
+
+  const si = await conResumen("martes");
+  const tSi = await si.dice("Sí, ¿cuándo llega el recordatorio?", "confirma", "Listo, quedó. El recordatorio llega un día antes.");
+  af(ejecutadas === 1 && tSi.respuesta.includes("un día antes"), "⭐ contrario: «sí, ¿cuándo llega?» confirma y contesta", tSi.respuesta);
+  const seco = await conResumen("martes");
+  await seco.dice("sí", "confirma", "Listo.");
+  af(ejecutadas === 1, "contrario: un «sí» a secas confirma", ejecutadas);
+  const viejo = await conResumen("martes");
+  await viejo.dice("sí", undefined, "Listo.");
+  af(ejecutadas === 1, "⭐ compatible: una llamada sin `la_persona` confirma como antes", ejecutadas);
+  const raro = await conResumen("martes");
+  const tRaro = await raro.dice("mmm", "acepta_a_medias", "Perdón,");
+  af(ejecutadas === 0 && (await raro.op()).estado === "pendiente" && tRaro.detalle.llamadas[0]?.ok === false, "un valor que no existe no ejecuta", tRaro.detalle.llamadas[0]);
+
+  const no = await conResumen("martes");
+  await no.dice("¿Cuánto sale?", "solo_pregunta", "Sale $20.000.");
+  await turno(no.c, "mejor no", modeloSimulado((_p, paso) => (paso === 0 ? llamar("cancelar_operacion", { operacion_id: no.id }) : responder("Dale, no lo reservo."))));
+  af(ejecutadas === 0 && (await no.op()).estado === "cancelada", "contrario: «mejor no» después de una pregunta cancela", (await no.op()).estado);
+  const cambia = await conResumen("martes");
+  await cambia.dice("¿Cuánto sale?", "solo_pregunta", "Sale $20.000.");
+  await turno(cambia.c, "mejor el sábado", modeloSimulado((p, paso) => (paso === 0 ? llamar("reservar_turno", { dia: "sábado" }) : responder("Te reservo {{resumen}}, ¿va?", { confirma: [resultados(p)[0].operacion_id] }))));
+  const ops = await operacionesDe(q, cambia.c);
+  af(ejecutadas === 0 && ops.map((o) => o.estado).join() === "reemplazada,pendiente" && ops[1]!.datos.dia === "sábado", "contrario: cambiar un dato después de una pregunta arma otro resumen", ops.map((o) => [o.datos.dia, o.estado]));
+
+  // Corrige un dato Y pregunta en el mismo mensaje: el resumen viejo no se le repite.
+  {
+    const conDireccion: DefinicionAgente = {
+      ...agente, datos: { direccion: "a dónde" },
+      herramientas: [{ ...reservar, usaHechos: ["direccion"], resumen: (a, ctx) => `visita el ${a.dia} en ${ctx.hechos.direccion?.valor}` }],
+    };
+    const c = await charla();
+    ejecutadas = 0;
+    let id = 0;
+    const t = (texto: string, m: ReturnType<typeof modeloSimulado>) => atenderTurno(conDireccion, { q, modelo: m }, { conversacionId: c, texto });
+    await t("el martes en Calle A 1", modeloSimulado((p, paso) => {
+      if (paso === 0) return llamar("anotar_dato", { dato: "direccion", valor: "Calle A 1" });
+      if (paso === 1) return llamar("reservar_turno", { dia: "martes" });
+      return (id = resultados(p)[1].operacion_id, responder("{{resumen}}, ¿va?", { confirma: [id] }));
+    }));
+    const r = await t("mejor en Calle B 2, ¿cuánto tarda?", modeloSimulado((p, paso) => {
+      if (paso === 0) return [llamar("anotar_dato", { dato: "direccion", valor: "Calle B 2" }), llamar("confirmar_operacion", { operacion_id: id, la_persona: "solo_pregunta" })];
+      if (paso === 1 && resultados(p)[1].cambiaron) return llamar("reservar_turno", { dia: "martes" });
+      return responder("Tarda una hora. {{resumen}}, ¿lo confirmás?", { confirma: [resultados(p)[2]?.operacion_id ?? id] });
+    }));
+    af(r.respuesta === "Tarda una hora. visita el martes en Calle B 2, ¿lo confirmás?" && ejecutadas === 0, "⭐ corrige y pregunta: sale el resumen con el dato NUEVO y no se ejecuta", r.respuesta);
+    af((await operacionesDe(q, c)).map((o) => o.estado).join() === "reemplazada,pendiente", "y la vieja queda reemplazada, como siempre");
+  }
+
+  const conf = herramientasInternas({}, false).find((h) => h.function.name === "confirmar_operacion")!.function.parameters as any;
+  af(conf.properties.la_persona.enum.join() === "confirma,solo_pregunta" && conf.required.includes("la_persona"), "⭐ el modelo recibe la opción y tiene que elegir una", conf);
 }
 
 await b.cerrar();

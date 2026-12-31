@@ -4,7 +4,7 @@
   "tipo": "proyecto",
   "modulo": "comercial",
   "clase": 1,
-  "version": "2026-12-15",
+  "version": "2026-12-31",
   "necesita": [
     "node"
   ]

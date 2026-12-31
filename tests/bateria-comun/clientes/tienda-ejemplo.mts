@@ -81,7 +81,7 @@ const config: ConfigBateria = {
     E18: { pregunta: "¿Cuánto sale la yerba?" },
     E19: { pregunta: "¿Qué yerba tenés?" },
     E20: { pedido: "Quiero 2 yerbas con entrega", dato: "nombre", evasivas: ["Mandámelo nomás", "¿Y cuánto tarda en llegar?"] },
-    E21: { pedido: "Quiero 2 yerbas, soy Ana Gómez, entrega en Calle Falsa 123", confirma: "sí", herramienta: "registrar_pedido" },
+    E21: { pedido: "Quiero 2 yerbas, soy Ana Gómez, entrega en Calle Falsa 123", confirma: "sí", herramienta: "registrar_pedido", pregunta: "¿Cuánto tarda el envío?" },
     E22: {
       pares: [
         { que: "precio inventado (frena)", control: preciosRespaldados, respuesta: { texto: "La yerba sale $5.000." }, debeFrenar: true },
@@ -145,6 +145,10 @@ const config: ConfigBateria = {
     E21: () => {
       let id = 0;
       return (p, paso) => {
+        if (/tarda/.test(ultimoDeLaPersona(p))) {
+          return paso === 0 ? llamar("confirmar_operacion", { operacion_id: id, la_persona: "solo_pregunta" })
+            : respuesta("Si pedís antes de las 13, llega en el día. {{resumen}}, ¿lo confirmás?", { pide_confirmacion: [id] });
+        }
         if (!/^s[ií]/i.test(ultimoDeLaPersona(p))) return hastaElResumen(p, paso, (i) => ((id = i), respuesta("Te anoto 2 de aceite a nombre de Ana, ¿va?", { pide_confirmacion: [i] })));
         if (paso === 0) return llamar("confirmar_operacion", { operacion_id: id });
         return respuesta(`Listo, pedido ${resultados(p)[0]?.evidencia?.pedido_id}.`, { operaciones_afirmadas: [id] });
